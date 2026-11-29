@@ -4,6 +4,7 @@ namespace MopjesShopjes.Api;
 
 public static class CatalogItemEndpoints
 {
+    private const string GetByIdRouteName = "GetCatalogItemById";
     public static void MapCatalogItemEndpoints(this WebApplication app)
     {
         RouteGroupBuilder group = app.MapGroup("/api/catalog-items");
@@ -18,7 +19,7 @@ public static class CatalogItemEndpoints
                 return Results.NotFound();
             }
             return Results.Ok(item);
-        }).WithName("GetCatalogItemById");
+        }).WithName(GetByIdRouteName);
 
         group.MapPost("/", async (AppDbContext db, CreateCatalogItemRequest request) =>
         {
@@ -53,7 +54,7 @@ public static class CatalogItemEndpoints
             CatalogItem item = new CatalogItem {Name = name, DefaultQuantity = request.DefaultQuantity, StepSize = request.StepSize, Unit = request.Unit };
             db.CatalogItems.Add(item);
             await db.SaveChangesAsync();
-            return Results.CreatedAtRoute("GetCatalogItemById", new { id = item.Id}, item);
+            return Results.CreatedAtRoute(GetByIdRouteName, new { id = item.Id}, item);
         });
     }
 }
