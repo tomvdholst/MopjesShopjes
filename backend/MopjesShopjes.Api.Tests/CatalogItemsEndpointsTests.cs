@@ -78,6 +78,20 @@ public class CatalogItemsEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task GetCatalogItemById_ReturnsNotFound_WhenItemDoesNotExist()
+    {
+        HttpResponseMessage getResponse = await _client.GetAsync("/api/catalog-items/9999");
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetCatalogItemById_ReturnsNotFound_WhenIdIsNotANumber()
+    {
+        HttpResponseMessage getResponse = await _client.GetAsync("/api/catalog-items/abc");
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task PostCatalogItem_ReturnsTrimmedNameAndLocationHeader_WhenSuccessful()
     {
         // Post a catalog item as JSON
