@@ -42,6 +42,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapItemEndpoints();
+app.MapCatalogItemEndpoints();
 
 app.Run();
 
