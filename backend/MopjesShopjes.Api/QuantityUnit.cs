@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace MopjesShopjes.Api;
 
-[JsonConverter(typeof(JsonStringEnumConverter<QuantityUnit>))] // Attribute to write enum as text in JSON
+[JsonConverter(typeof(JsonStringEnumConverter<QuantityUnit>))] // Read and write QuantityUnit as text in JSON (e.g. "Liter"), instead of a number
 public enum QuantityUnit
 {
     Piece,

@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Net;
+using System.Globalization;
 
 namespace MopjesShopjes.Api.Tests;
 
@@ -108,5 +109,113 @@ public class CatalogItemsEndpointsTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
         CatalogItem? fetchedItem = await getResponse.Content.ReadFromJsonAsync<CatalogItem>();
         Assert.Equal(createdItem.Id, fetchedItem?.Id);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public async Task PostCatalogItem_ReturnsBadRequest_WhenNameIsEmptyOrNull(string? name)
+    {
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(name);
+        Assert.Equal(HttpStatusCode.BadRequest, postResponse.StatusCode);
+
+        // Verify nothing was saved
+        HttpResponseMessage getResponse = await _client.GetAsync("/api/catalog-items");
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+        List<CatalogItem>? items = await getResponse.Content.ReadFromJsonAsync<List<CatalogItem>>();
+        Assert.NotNull(items);
+        Assert.Empty(items);
+    }
+
+    [Fact]
+    public async Task PostCatalogItem_CreatesItem_WhenNameIsMaxLength()
+    {
+        // Post an item with maximum allowed characters in name string
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(name: new string('a', CatalogItem.NameMaxLength));
+
+        // Check that the result is Created
+        Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task PostCatalogItem_ReturnsBadRequest_WhenNameIsGreaterThanMaxLength()
+    {
+        // Post an item with more than maximum allowed characters in name string
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(name: new string('a', CatalogItem.NameMaxLength + 1));
+
+        // Check that the result is BadRequest
+        Assert.Equal(HttpStatusCode.BadRequest, postResponse.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("100000")]
+    [InlineData("0.0004")]
+    public async Task PostCatalogItem_ReturnsBadRequest_WhenStepSizeIsInvalid(string stepSizeText)
+    {
+        decimal stepSize = decimal.Parse(stepSizeText, CultureInfo.InvariantCulture);
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(stepSize: stepSize);
+        Assert.Equal(HttpStatusCode.BadRequest, postResponse.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("100000")]
+    [InlineData("0.0004")]
+    public async Task PostCatalogItem_ReturnsBadRequest_WhenDefaultQuantityIsInvalid(string defaultQuantityText)
+    {
+        decimal defaultQuantity = decimal.Parse(defaultQuantityText, CultureInfo.InvariantCulture);
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(defaultQuantity: defaultQuantity);
+        Assert.Equal(HttpStatusCode.BadRequest, postResponse.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("0.001")]
+    [InlineData("99999.999")]
+    public async Task PostCatalogItem_ReturnsCreated_WhenDefaultQuantityIsValid(string defaultQuantityText)
+    {
+        decimal defaultQuantity = decimal.Parse(defaultQuantityText, CultureInfo.InvariantCulture);
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(defaultQuantity: defaultQuantity);
+        Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("0.001")]
+    [InlineData("99999.999")]
+    public async Task PostCatalogItem_ReturnsCreated_WhenStepSizeIsValid(string stepSizeText)
+    {
+        decimal stepSize = decimal.Parse(stepSizeText, CultureInfo.InvariantCulture);
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(stepSize: stepSize);
+        Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task PostCatalogItem_ReturnsBadRequest_WhenUnitIsInvalid()
+    {
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(unit: "Banana");
+        Assert.Equal(HttpStatusCode.BadRequest, postResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task PostCatalogItem_ReturnsBadRequest_WhenUnitIsUndefinedNumber()
+    {
+        HttpResponseMessage postResponse = await _client.PostAsJsonAsync("/api/catalog-items",
+            new { name = "Milk", defaultQuantity = 1, stepSize = 1, unit = 99 });
+        Assert.Equal(HttpStatusCode.BadRequest, postResponse.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Milk")]
+    [InlineData("milk")]
+    [InlineData(" Milk ")]
+    public async Task PostCatalogItem_ReturnsConflict_WhenDuplicateItemIsSent(string duplicateName)
+    {
+        HttpResponseMessage postResponse = await PostCatalogItemAsync(name: "Milk");
+        Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
+        HttpResponseMessage postDuplicateResponse = await PostCatalogItemAsync(name: duplicateName);
+        Assert.Equal(HttpStatusCode.Conflict, postDuplicateResponse.StatusCode);
     }
 }
