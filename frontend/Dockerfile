@@ -2,6 +2,7 @@
 FROM node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
+RUN npm install -g npm@11.19.0
 RUN npm ci
 COPY . .
 RUN npm run build
